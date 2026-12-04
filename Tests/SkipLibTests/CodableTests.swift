@@ -63,8 +63,16 @@ func encodeTestJSON<T: Encodable>(_ value: T) throws -> String {
         #expect(json == #"{"dict":[]}"#)
     }
 
-    // These tests fail on Android until https://github.com/skiptools/skip-lib/issues/54 is fixed.
-    #if !SKIP
+    @Test func encodeEmptyOptionalOptionalKeyedDictionary() throws {
+        let json = try encodeTestJSON(CodableTestsOptionalOptionalKeys(dict: [:]))
+        #expect(json == #"{"dict":[]}"#)
+    }
+
+    @Test func encodeOptionalOptionalKeyedDictionary() throws {
+        let json = try encodeTestJSON(CodableTestsOptionalOptionalKeys(dict: ["k": "v"]))
+        #expect(json == #"{"dict":["k","v"]}"#)
+    }
+
     @Test func encodeOptionalStringKeyedDictionary() throws {
         let json = try encodeTestJSON(CodableTestsOptionalStringKeys(dict: ["k": "v"]))
         #expect(json == #"{"dict":{"k":"v"}}"#)
@@ -87,6 +95,11 @@ func encodeTestJSON<T: Encodable>(_ value: T) throws -> String {
 
     @Test func encodeOptionalDictionaryWithNilValue() throws {
         let json = try encodeTestJSON(CodableTestsOptionalNilValues(dict: ["k": nil]))
+        #expect(json == #"{"dict":{"k":null}}"#)
+    }
+
+    @Test func encodeGenericKeyedDictionaryWithNilValue() throws {
+        let json = try encodeTestJSON(CodableTestsGenericKeys<String>(dict: ["k": nil]))
         #expect(json == #"{"dict":{"k":null}}"#)
     }
 
@@ -116,7 +129,6 @@ func encodeTestJSON<T: Encodable>(_ value: T) throws -> String {
         let json = try encodeTestJSON(CodableTestsArrayOfOptionalDictionaries(array: [["k": "v"], nil]))
         #expect(json == #"{"array":[{"k":"v"},null]}"#)
     }
-    #endif
 }
 
 struct CodableTestsStruct: Encodable {
@@ -163,12 +175,20 @@ struct CodableTestsOptionalEnumKeys: Encodable {
     var dict: [CodableTestsColor: String]?
 }
 
+struct CodableTestsOptionalOptionalKeys: Encodable {
+    var dict: [String?: String]?
+}
+
 struct CodableTestsNilValues: Encodable {
     var dict: [String: String?]
 }
 
 struct CodableTestsOptionalNilValues: Encodable {
     var dict: [String: String?]?
+}
+
+struct CodableTestsGenericKeys<K: Hashable & Encodable>: Encodable {
+    var dict: [K: String?]
 }
 
 struct CodableTestsNestedDictionary: Encodable {

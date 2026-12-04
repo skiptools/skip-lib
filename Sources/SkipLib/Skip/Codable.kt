@@ -25,7 +25,9 @@ abstract class TopLevelEncoder<Output> {
 
     fun <T> encode(value: T): Output where T: Any {
         val encoder = encoder()
-        if (value is Sequence<*>) {
+        if (value is Dictionary<*, *>) {
+            encodeErasedDictionary(value, { encoder.container(keyedBy = DictionaryCodingKey::class) }, { encoder.unkeyedContainer() })
+        } else if (value is Sequence<*>) {
             val container = encoder.unkeyedContainer()
             for (element in value.iterable) {
                 codableUnkeyedEncode(element, container)
@@ -201,7 +203,9 @@ class KeyedEncodingContainer<Key>(container: KeyedEncodingContainerProtocol<Codi
     }
 
     override fun <T> encode(value: T?, forKey: CodingKey) where T: Any {
-        if (value is Sequence<*>) {
+        if (value is Dictionary<*, *>) {
+            encodeErasedDictionary(value, { nestedContainer(keyedBy = DictionaryCodingKey::class, forKey) }, { nestedUnkeyedContainer(forKey) })
+        } else if (value is Sequence<*>) {
             val container = nestedUnkeyedContainer(forKey)
             container.encode(contentsOf = value)
         } else {
@@ -292,7 +296,12 @@ class KeyedEncodingContainer<Key>(container: KeyedEncodingContainerProtocol<Codi
     }
 
     inline fun <reified K, V> encodeIfPresent(value: Dictionary<K, V>?, forKey: CodingKey) {
-        if (value != null) encode(value, forKey)
+        if (value == null) return
+        if (null !is K && (K::class == Int::class || K::class == String::class)) {
+            encodeAsDictionary(value, forKey)
+        } else {
+            encodeAsArray(value, forKey)
+        }
     }
 
     fun encodeAsDictionary(value: Dictionary<*, *>, forKey: CodingKey) {
@@ -302,7 +311,7 @@ class KeyedEncodingContainer<Key>(container: KeyedEncodingContainerProtocol<Codi
         }
     }
 
-    fun <K, V> encodeAsArray(value: Dictionary<K, V>, forKey: CodingKey) where K: Any, V: Any {
+    fun <K, V> encodeAsArray(value: Dictionary<K, V>, forKey: CodingKey) {
         val container = nestedUnkeyedContainer(forKey)
         for ((dkey, dvalue) in value.storage) {
             codableUnkeyedEncode(dkey, container)
@@ -406,7 +415,9 @@ class UnkeyedEncodingContainer(container: UnkeyedEncodingContainerProtocol) : Un
     }
 
     override fun <T : Any> encode(value: T) {
-        if (value is Sequence<*>) {
+        if (value is Dictionary<*, *>) {
+            encodeErasedDictionary(value, { nestedContainer(keyedBy = DictionaryCodingKey::class) }, { nestedUnkeyedContainer() })
+        } else if (value is Sequence<*>) {
             val container = nestedUnkeyedContainer()
             container.encode(contentsOf = value)
         } else {
@@ -531,7 +542,9 @@ class SingleValueEncodingContainer(container: SingleValueEncodingContainerProtoc
     }
 
     override fun <T : Any> encode(value: T) {
-        if (value is Sequence<*>) {
+        if (value is Dictionary<*, *>) {
+            encodeErasedDictionary(value, { nestedContainer(keyedBy = DictionaryCodingKey::class) }, { nestedUnkeyedContainer() })
+        } else if (value is Sequence<*>) {
             val container = nestedUnkeyedContainer()
             container.encode(contentsOf = value)
         } else {
@@ -573,6 +586,25 @@ class SingleValueEncodingContainer(container: SingleValueEncodingContainerProtoc
     }
 }
 
+// A Dictionary whose static key type has been erased (for example, a dictionary nested in another dictionary or in an array).
+// Swift encodes String- and Int-keyed dictionaries as keyed containers and all others as arrays of alternating keys and values,
+// so infer the key type from the runtime keys. An empty dictionary is encoded as a keyed container.
+private fun encodeErasedDictionary(value: Dictionary<*, *>, keyedContainer: () -> KeyedEncodingContainerProtocol<CodingKey>, unkeyedContainer: () -> UnkeyedEncodingContainer) {
+    val keys = value.storage.keys
+    if (keys.all { it is String } || keys.all { it is Int }) {
+        val container = keyedContainer()
+        for ((dkey, dvalue) in value.storage) {
+            codableDictionaryKeyedEncode(dvalue, dkey, container)
+        }
+    } else {
+        val container = unkeyedContainer()
+        for ((dkey, dvalue) in value.storage) {
+            codableUnkeyedEncode(dkey, container)
+            codableUnkeyedEncode(dvalue, container)
+        }
+    }
+}
+
 fun <T> codableDictionaryKeyedEncode(value: T?, forKey: Any?, container: KeyedEncodingContainerProtocol<CodingKey>) where T: Any {
     val key = DictionaryCodingKey(forKey?.toString() ?: "")
     when (value) {
@@ -588,6 +620,7 @@ fun <T> codableDictionaryKeyedEncode(value: T?, forKey: Any?, container: KeyedEn
         is ULong -> container.encode(value, key)
         is Float -> container.encode(value, key)
         is Double -> container.encode(value, key)
+        is Dictionary<*, *> -> encodeErasedDictionary(value, { container.nestedContainer(keyedBy = DictionaryCodingKey::class, key) }, { container.nestedUnkeyedContainer(key) })
         is Sequence<*> -> {
             val valueContainer = container.nestedUnkeyedContainer(key)
             valueContainer.encode(contentsOf = value)
@@ -611,10 +644,6 @@ fun <T> codableUnkeyedEncode(value: T?, container: UnkeyedEncodingContainer) whe
         is ULong -> container.encode(value)
         is Float -> container.encode(value)
         is Double -> container.encode(value)
-        is Sequence<*> -> {
-            val nestedContainer = container.nestedUnkeyedContainer()
-            nestedContainer.encode(contentsOf = value)
-        }
         null -> container.encodeNil()
         else -> container.encode(value)
     }
@@ -634,10 +663,6 @@ fun <T> codableSingleValueEncode(value: T?, container: SingleValueEncodingContai
         is ULong -> container.encode(value)
         is Float -> container.encode(value)
         is Double -> container.encode(value)
-        is Sequence<*> -> {
-            val nestedContainer = container.nestedUnkeyedContainer()
-            nestedContainer.encode(contentsOf = value)
-        }
         null -> container.encodeNil()
         else -> container.encode(value)
     }
