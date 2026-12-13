@@ -122,6 +122,16 @@ class Array<Element>: RandomAccessCollection<Element>, RangeReplaceableCollectio
         if (other === this) {
             return true
         }
+        if (other is Array<*>) {
+            val storage = collection
+            val otherStorage = other.collection
+            if (storage === otherStorage) {
+                return true
+            }
+            if (storage.size != otherStorage.size) {
+                return false
+            }
+        }
         if (other !is Sequence<*>) {
             return false
         }

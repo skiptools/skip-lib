@@ -193,6 +193,127 @@ import Testing
 
         #expect(array.count == 3)
     }
+
+    @Test func equalsSharedStorage() {
+        let counter = EqualityCounter()
+        let a = [CountedEquatable(1, counter), CountedEquatable(2, counter), CountedEquatable(3, counter)]
+        let b = a
+        // Copies share storage, so == should not compare elements
+        #expect(a == b)
+        #expect(counter.count == 0)
+
+        let holder = CountedArrayHolder()
+        holder.array = a
+        #expect(holder.array == a)
+        #expect(counter.count == 0)
+    }
+
+    @Test func equalsSharedReadOnlyStorage() {
+        let counter = EqualityCounter()
+        let a = Array(repeating: CountedEquatable(1, counter), count: 3)
+        var b = a
+        #expect(a == b)
+        #expect(counter.count == 0)
+
+        b[0] = CountedEquatable(2, counter)
+        #expect(a != b)
+        #expect(a[0].value == 1)
+        #expect(b[0].value == 2)
+    }
+
+    @Test func equalsAfterMutation() {
+        let counter = EqualityCounter()
+        let a = [CountedEquatable(1, counter), CountedEquatable(2, counter), CountedEquatable(3, counter)]
+        var b = a
+        b[1] = CountedEquatable(4, counter)
+        #expect(a != b)
+        #expect(a[1].value == 2)
+        #expect(b[1].value == 4)
+        #expect(counter.count > 0)
+
+        var c = a
+        c[2].value = 5
+        #expect(a != c)
+        #expect(a[2].value == 3)
+
+        var d = a
+        d.append(CountedEquatable(4, counter))
+        d.removeLast()
+        #expect(a == d)
+    }
+
+    @Test func equalsDifferentCount() {
+        let counter = EqualityCounter()
+        let a = [CountedEquatable(1, counter), CountedEquatable(2, counter), CountedEquatable(3, counter)]
+        var b = a
+        b.append(CountedEquatable(4, counter))
+        // Different counts should be unequal without comparing elements
+        #expect(a != b)
+        #expect(b != a)
+        #expect(counter.count == 0)
+
+        #expect([Int]() != [1])
+        #expect([1, 2] != [1, 2, 3])
+    }
+
+    @Test func equalsSeparateStorage() {
+        let counter = EqualityCounter()
+        let a = [CountedEquatable(1, counter), CountedEquatable(2, counter), CountedEquatable(3, counter)]
+        let b = a.map { CountedEquatable($0.value, counter) }
+        #expect(a == b)
+        #expect(counter.count == 3)
+
+        let c = a.map { CountedEquatable($0.value == 3 ? 4 : $0.value, counter) }
+        #expect(a != c)
+
+        #expect([1, 2, 3] == [1, 2, 3])
+        #expect([1, 2, 3] != [1, 2, 4])
+        #expect([[1, 2], [3]] == [[1, 2], [3]])
+        #expect([Int]() == [Int]())
+    }
+
+    @Test func equalsNonArraySequence() {
+        #if SKIP
+        // Kotlin Array.equals also accepts non-Array Sequences
+        let a = [1, 2, 3]
+        #expect(a.equals(stride(from: 1, through: 3, by: 1)))
+        #expect(!a.equals(stride(from: 1, through: 4, by: 1)))
+        #expect(!a.equals(stride(from: 1, through: 2, by: 1)))
+        #endif
+    }
+
+    @Test func equalsSliceSharingStorage() {
+        #if SKIP
+        // Slices share the array's backing list but have their own bounds
+        let a = [1, 2, 3]
+        #expect(!a.equals(a[1...]))
+        #expect(!a.equals(a[..<2]))
+        #expect(a.equals(a[0...]))
+        #endif
+    }
+}
+
+private final class EqualityCounter {
+    var count = 0
+}
+
+private struct CountedEquatable: Equatable {
+    var value: Int
+    let counter: EqualityCounter
+
+    init(_ value: Int, _ counter: EqualityCounter) {
+        self.value = value
+        self.counter = counter
+    }
+
+    static func ==(lhs: CountedEquatable, rhs: CountedEquatable) -> Bool {
+        lhs.counter.count += 1
+        return lhs.value == rhs.value
+    }
+}
+
+private class CountedArrayHolder {
+    var array: [CountedEquatable] = []
 }
 
 // Ensure that array generic extensions are transpiled correctly
