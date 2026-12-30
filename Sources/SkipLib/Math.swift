@@ -362,15 +362,15 @@ public func floorl(_ x: Double) -> Double {
 }
 
 public func roundf(_ x: Float) -> Float {
-    return kotlin.math.round(x)
+    return x.rounded()
 }
 
 public func round(_ x: Double) -> Double {
-    return kotlin.math.round(x)
+    return x.rounded()
 }
 
 public func roundl(_ x: Double) -> Double {
-    return kotlin.math.round(x)
+    return x.rounded()
 }
 
 public func fmodf(_ x: Float, _ y: Float) -> Float {
