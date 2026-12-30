@@ -33,11 +33,27 @@ import XCTest
         #expect(1.0 == round(0.9))
         #expect(0.0 == round(0.49))
 
-        #if !SKIP
+        // this literal is not representable and parses as exactly 0.5
         #expect(1.0 == round(0.49999999999999999))
-        #else
-        #expect(0.0 == round(0.49999999999999999))
-        #endif
+        // the largest Double below 0.5
+        #expect(0.0 == round(0.49999999999999994))
+    }
+
+    @Test func roundTiesAwayFromZero() {
+        #expect(1.0 == round(0.5))
+        #expect(3.0 == round(2.5))
+        #expect(-1.0 == round(-0.5))
+        #expect(-3.0 == round(-2.5))
+
+        #expect(Float(1.0) == roundf(Float(0.5)))
+        #expect(Float(3.0) == roundf(Float(2.5)))
+        #expect(Float(-1.0) == roundf(Float(-0.5)))
+        #expect(Float(-3.0) == roundf(Float(-2.5)))
+
+        #expect(1.0 == roundl(0.5))
+        #expect(3.0 == roundl(2.5))
+        #expect(-1.0 == roundl(-0.5))
+        #expect(-3.0 == roundl(-2.5))
     }
 
     @Test func powTest() {

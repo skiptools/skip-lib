@@ -130,6 +130,48 @@ import XCTest
         #expect(a != b)
     }
 
+    @Test func roundedDouble() {
+        // ties round away from zero
+        #expect((0.5).rounded() == 1.0)
+        #expect((2.5).rounded() == 3.0)
+        #expect((-0.5).rounded() == -1.0)
+        #expect((-2.5).rounded() == -3.0)
+
+        #expect((2.4).rounded() == 2.0)
+        #expect((2.6).rounded() == 3.0)
+        #expect((-2.4).rounded() == -2.0)
+        #expect((-2.6).rounded() == -3.0)
+        #expect((3.0).rounded() == 3.0)
+
+        #expect(Double.infinity.rounded() == Double.infinity)
+        #expect(Double.nan.rounded().isNaN)
+
+        // an explicit rule is still honored
+        #expect((2.5).rounded(.toNearestOrEven) == 2.0)
+        #expect((2.5).rounded(.toNearestOrAwayFromZero) == 3.0)
+    }
+
+    @Test func roundedFloat() {
+        // ties round away from zero
+        #expect(Float(0.5).rounded() == Float(1.0))
+        #expect(Float(2.5).rounded() == Float(3.0))
+        #expect(Float(-0.5).rounded() == Float(-1.0))
+        #expect(Float(-2.5).rounded() == Float(-3.0))
+
+        #expect(Float(2.4).rounded() == Float(2.0))
+        #expect(Float(2.6).rounded() == Float(3.0))
+        #expect(Float(-2.4).rounded() == Float(-2.0))
+        #expect(Float(-2.6).rounded() == Float(-3.0))
+        #expect(Float(3.0).rounded() == Float(3.0))
+
+        #expect(Float.infinity.rounded() == Float.infinity)
+        #expect(Float.nan.rounded().isNaN)
+
+        // an explicit rule is still honored
+        #expect(Float(2.5).rounded(.toNearestOrEven) == Float(2.0))
+        #expect(Float(2.5).rounded(.toNearestOrAwayFromZero) == Float(3.0))
+    }
+
     @Test func unsignedIntegers() {
         let a: UInt8 = UInt8(200)
         let b: UInt8 = UInt8(50)

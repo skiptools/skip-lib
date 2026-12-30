@@ -124,7 +124,7 @@ fun Double.Companion.random(in_: ClosedFloatingPointRange<Double>): Double {
     }
     return in_.start + diff * systemRandom.rawValue.nextDouble()
 }
-fun Double.rounded(): Double = kotlin.math.round(this)
+fun Double.rounded(): Double = rounded(FloatingPointRoundingRule.toNearestOrAwayFromZero)
 fun Double.rounded(rule: FloatingPointRoundingRule): Double {
     return when (rule) {
         FloatingPointRoundingRule.toNearestOrAwayFromZero -> {
@@ -158,7 +158,7 @@ fun Float.Companion.random(in_: ClosedFloatingPointRange<Float>): Float {
     }
     return in_.start + diff * systemRandom.rawValue.nextFloat()
 }
-fun Float.rounded(): Float = kotlin.math.round(this)
+fun Float.rounded(): Float = rounded(FloatingPointRoundingRule.toNearestOrAwayFromZero)
 fun Float.rounded(rule: FloatingPointRoundingRule): Float {
     return when (rule) {
         FloatingPointRoundingRule.toNearestOrAwayFromZero -> {
